@@ -1,0 +1,143 @@
+# DeFi ABI 注册表 - 协议 → 合约 → 函数 → 分类
+# 格式说明见 README.md 与 taxonomy.md
+# 路径均相对于 defi-kb/ 根目录
+
+protocols:
+  - protocol: uniswap_v2
+    chain: ethereum
+    contract_name: Router02
+    address: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D"
+    abi_file: abis/uniswap_v2/Router02.json
+    functions:
+      - name: getAmountsOut
+        primary_category: quote
+        categories: [quote, read_state]
+        summary: 按给定 amountIn 和 path 计算路径上每跳的输出金额（含最终输出）。
+        notes: 只读，不消耗 gas（view）。path 为 [tokenIn, tokenMid, ..., tokenOut]。
+      - name: getAmountsIn
+        primary_category: quote
+        categories: [quote, read_state]
+        summary: 按期望 amountOut 和 path 反算所需输入金额。
+        notes: 只读 view。path 顺序与 getAmountsOut 相同。
+      - name: quote
+        primary_category: quote
+        categories: [quote]
+        summary: 给定 amountA 与 reserves，按恒定乘积公式计算 amountB（单池报价）。
+        notes: 纯计算，无 path。需自备 reserveA/reserveB。
+      - name: getAmountOut
+        primary_category: quote
+        categories: [quote]
+        summary: 单池内 amountIn -> amountOut（需 reserveIn, reserveOut）。
+        notes: pure 函数，无链上读取。
+      - name: getAmountIn
+        primary_category: quote
+        categories: [quote]
+        summary: 单池内 amountOut -> amountIn。
+        notes: pure 函数。
+      - name: swapExactTokensForTokens
+        primary_category: swap
+        categories: [swap]
+        summary: 精确输入代币数量，兑换为另一种代币。
+        notes: 需先 approve。deadline 防挂单过期，amountOutMin 防滑点。
+      - name: swapExactETHForTokens
+        primary_category: swap
+        categories: [swap]
+        summary: 精确输入 ETH，兑换为代币。path[0] 需为 WETH。
+        notes: payable。先 wrap ETH 再 swap。
+      - name: swapExactTokensForETH
+        primary_category: swap
+        categories: [swap]
+        summary: 精确输入代币，兑换为 ETH。
+        notes: 需 approve，path 最后一跳为 WETH。
+      - name: swapTokensForExactTokens
+        primary_category: swap
+        categories: [swap]
+        summary: 精确输出代币数量，最多花费 amountInMax。
+        notes: 适合「要换到 exactly X 个代币」场景。
+      - name: swapETHForExactTokens
+        primary_category: swap
+        categories: [swap]
+        summary: 精确输出代币，最多花费 amountOut 对应的 ETH。
+        notes: payable，path[0]=WETH。
+      - name: addLiquidity
+        primary_category: deposit
+        categories: [deposit]
+        summary: 向 ERC20/ERC20 池添加流动性。
+        notes: amountAMin/amountBMin 防滑点，deadline 防过期。
+      - name: addLiquidityETH
+        primary_category: deposit
+        categories: [deposit]
+        summary: 向 token/ETH 池添加流动性，可发送 ETH。
+        notes: payable，path 含 WETH。
+      - name: removeLiquidity
+        primary_category: withdraw
+        categories: [withdraw]
+        summary: 移除 ERC20/ERC20 池流动性，赎回两种代币。
+        notes: 需先 approve LP token。
+      - name: removeLiquidityETH
+        primary_category: withdraw
+        categories: [withdraw]
+        summary: 移除 token/ETH 池流动性，赎回 token 与 ETH。
+        notes: 同上。
+      - name: factory
+        primary_category: read_state
+        categories: [read_state]
+        summary: 返回 Router 使用的 Factory 地址。
+        notes: pure。
+      - name: WETH
+        primary_category: read_state
+        categories: [read_state]
+        summary: 返回 WETH 合约地址。
+        notes: pure。
+
+  - protocol: aave_v3
+    chain: ethereum
+    contract_name: Pool
+    address: "0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2"
+    abi_file: abis/aave_v3/Pool.json
+    functions:
+      - name: supply
+        primary_category: deposit
+        categories: [deposit]
+        summary: 供应 ERC20 资产到 Aave 池，获得 aToken。
+        notes: 需 approve。onBehalfOf 为 aToken 接收人，referralCode 可传 0。
+      - name: deposit
+        primary_category: deposit
+        categories: [deposit]
+        summary: 供应原生 ETH 到 Aave（通过 WETH gateway 场景）。
+        notes: payable，部分部署使用此接口。
+      - name: withdraw
+        primary_category: withdraw
+        categories: [withdraw]
+        summary: 从 Aave 取出资产，销毁对应 aToken。
+        notes: to 为接收地址，amount type(uint256).max 表示全部取出。
+      - name: borrow
+        primary_category: borrow
+        categories: [borrow]
+        summary: 借入资产。需先 supply 作为抵押。
+        notes: interestRateMode 1=稳定利率 2=浮动。debtCeiling 等需满足。
+      - name: repay
+        primary_category: withdraw
+        categories: [withdraw]
+        summary: 偿还借款。amount -1 表示全额偿还。
+        notes: 还稳定利率债用 interestRateMode=1。
+      - name: getReserveData
+        primary_category: rates
+        categories: [rates, read_state]
+        summary: 获取储备完整数据（含 liquidity/borrow 利率、指数等）。
+        notes: 返回 ReserveData 结构体，解码后可得 liquidityRate、variableBorrowRate 等。
+      - name: getUserAccountData
+        primary_category: read_state
+        categories: [read_state]
+        summary: 获取用户账户汇总数据（总抵押、总债务、健康因子等）。
+        notes: 用于计算是否可被清算。
+      - name: getReservesList
+        primary_category: read_state
+        categories: [read_state]
+        summary: 返回池中已列出的储备资产地址列表。
+        notes: view。
+      - name: flashLoan
+        primary_category: borrow
+        categories: [borrow]
+        summary: 发起闪电贷。单笔或多笔资产，需在回调中还款+溢价。
+        notes: 必须在同一 tx 内完成借还。

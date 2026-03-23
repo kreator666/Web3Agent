@@ -1,0 +1,45 @@
+---
+description: DeFi 协议 ABI 知识库 - 检索与输出规则。当用户问题涉及具体 DeFi 协议或合约时适用。
+globs: ["defi-kb/**"]
+---
+
+# DeFi ABI 知识库规则
+
+当用户问题涉及具体 DeFi 协议、合约、或「如何调用某函数」时，必须遵循本规则。
+
+## 1. 检索顺序
+
+1. **先读** `defi-kb/index/registry.yaml`，按 `protocol`、`contract_name`、`functions` 定位相关条目。
+2. **再读** 对应 `defi-kb/abis/<protocol>/<contract>.json`，确认函数签名、参数类型与 ABI 中完全一致。
+3. **可选** 查阅 `defi-kb/docs/<protocol>/overview.md` 与 `defi-kb/taxonomy.md` 获取背景说明。
+4. **禁止臆造** 函数名、参数顺序、类型。仅引用 registry 与 ABI 中实际存在的内容。
+
+## 2. 输出格式
+
+回答须按以下结构组织：
+
+1. **分类**：标明所选函数属于 `quote` / `swap` / `deposit` / `withdraw` / `borrow` / `rates` / `read_state` 中的哪一类（见 `taxonomy.md`）。
+2. **选中函数**：写出完整函数名、参数列表（含类型），并引用 `registry.yaml` 中的 `summary`、`notes`。
+3. **参数含义**：逐参解释用途与典型取值（如 deadline、amountOutMin、path 等）。
+4. **只读模板示例**：给出 `cast call` 或 `cast calldata` 占位符模板，格式如下，**不含**真实 RPC、私钥或链上执行：
+
+```bash
+# 只读调用（view/pure）示例
+cast call <CONTRACT_ADDRESS> "<function>(type1,type2,...)" <arg1> <arg2> --rpc-url <RPC_URL>
+
+# 生成 calldata（供前端/钱包使用）
+cast calldata "<function>(type1,type2,...)" <arg1> <arg2>
+```
+
+占位符用尖括号或大写占位名（如 `<CONTRACT_ADDRESS>`、`<RPC_URL>`、`<amountIn>`），并在下方说明如何替换。
+
+## 3. 禁止编造 ABI
+
+- 若用户询问的函数在 `registry.yaml` 与对应 ABI 中**不存在**，必须明确回复：「当前知识库未收录该函数。」
+- 可建议用户从 Etherscan 合约页或协议官方仓库获取 ABI，并说明如何按本知识库格式贡献（见 `defi-kb/README.md`）。
+- 不得根据「常见命名习惯」推测函数签名或参数。
+
+## 4. 多协议/多函数场景
+
+- 当问题涉及多协议（如「Uniswap 和 Aave 如何配合」）时，分别引用各协议的 registry 条目与 ABI，并说明调用顺序或组合方式。
+- 同一能力下若有多个候选函数（如多种 swap），按 registry 中的 `summary` 区分使用场景，并给出各自模板。
