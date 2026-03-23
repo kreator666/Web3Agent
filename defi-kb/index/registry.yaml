@@ -141,3 +141,70 @@ protocols:
         categories: [borrow]
         summary: 发起闪电贷。单笔或多笔资产，需在回调中还款+溢价。
         notes: 必须在同一 tx 内完成借还。
+
+  - protocol: lido_v1
+    chain: ethereum
+    contract_name: StETH
+    address: "0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84"
+    abi_file: abis/lido_v1/StETH.json
+    functions:
+      - name: submit
+        primary_category: deposit
+        categories: [deposit]
+        summary: 存入 ETH 获得 stETH。主入口，用户直接发送 ETH 即可。
+        notes: payable。referral 可传 address(0)。1:1 铸造，rebase 后余额自动增长。
+      - name: getPooledEthByShares
+        primary_category: quote
+        categories: [quote, read_state]
+        summary: 将 shares 数量转换为对应的 stETH（pooled eth）数量。
+        notes: view，向下取整。shares 为内部记账单位，balance = shares * totalPooledEther / totalShares。
+      - name: getSharesByPooledEth
+        primary_category: quote
+        categories: [quote, read_state]
+        summary: 将 stETH 数量转换为对应的 shares 数量。
+        notes: view，向下取整。输入需 < 2^128。
+      - name: balanceOf
+        primary_category: read_state
+        categories: [read_state]
+        summary: 返回账户的 stETH 余额（动态 rebase 后）。
+        notes: 等同于 getPooledEthByShares(sharesOf(account))。
+      - name: totalSupply
+        primary_category: read_state
+        categories: [read_state]
+        summary: 返回 stETH 总供应量，等于协议控制的 ETH 总量。
+        notes: 等同于 getTotalPooledEther()。
+      - name: getTotalPooledEther
+        primary_category: read_state
+        categories: [read_state]
+        summary: 返回协议控制的 ETH 总量。
+        notes: view。
+      - name: getTotalShares
+        primary_category: read_state
+        categories: [read_state]
+        summary: 返回所有账户的 shares 总和。
+        notes: view，用于计算 share rate。
+      - name: sharesOf
+        primary_category: read_state
+        categories: [read_state]
+        summary: 返回账户持有的 shares 数量。
+        notes: view。shares 不变，rebase 时 balance 随 totalPooledEther 变化。
+      - name: getFee
+        primary_category: rates
+        categories: [rates, read_state]
+        summary: 获取协议总费率（bps）。
+        notes: 返回 totalFee，通常 10% = 1000 bps。
+      - name: getFeeDistribution
+        primary_category: rates
+        categories: [rates, read_state]
+        summary: 获取费率分配（treasury、insurance、operators 的 bps）。
+        notes: 返回 (treasuryFeeBasisPoints, insuranceFeeBasisPoints, operatorsFeeBasisPoints)。
+      - name: getBufferedEther
+        primary_category: read_state
+        categories: [read_state]
+        summary: 返回缓冲池中待质押的 ETH 数量。
+        notes: view。
+      - name: permit
+        primary_category: read_state
+        categories: [read_state]
+        summary: ERC-2612 链下签名授权，无需 approve 交易。
+        notes: 需 domainSeparator 与 structHash，签名后他人可代 gas 执行 transferFrom。
